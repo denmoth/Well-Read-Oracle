@@ -1,0 +1,101 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  # for a release whose publishing failed
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release to publish, like v0.1.0
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Check the version and the changelog
+        if: env.TAG != ''
+        run: |
+          version=$(sed -n "s/^version = '\(.*\)'$/\1/p" build.gradle)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG, but build.gradle says $version"
+            exit 1
+          fi
+          # what is between the heading of this version and the next heading or the links
+          awk -v v="$version" '
+            /^## / || /^\[[^]]+\]: / { found = index($0, "## [" v "] - ") == 1; next }
+            found { print }
+          ' CHANGELOG.md | sed -e '/./,$!d' > changes.md
+          if ! grep -q '^- ' changes.md; then
+            echo "::error::CHANGELOG.md has nothing about $version"
+            exit 1
+          fi
+          cat changes.md
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jar
+          path: |
+            build/libs/*.jar
+            changes.md
+          if-no-files-found: error
+
+  curseforge:
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: jar
+
+      - name: Upload to CurseForge
+        env:
+          PROJECT: ${{ vars.CURSEFORGE_ID }}
+          TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          if [ -z "$PROJECT" ] || [ -z "$TOKEN" ]; then
+            echo "::error::Set the variable CURSEFORGE_ID and the secret CURSEFORGE_TOKEN"
+            exit 1
+          fi
+          version=${TAG#v}
+          jar=build/libs/well-read-oracle-1.21.1-$version.jar
+          test -f "$jar"
+          # Minecraft 1.21.1, NeoForge, Java 21, Client
+          jq -n --rawfile changes changes.md --arg name "Well-Read Oracle $version" '{
+            changelog: $changes,
+            changelogType: "markdown",
+            displayName: $name,
+            gameVersions: [11779, 10150, 11135, 9638],
+            releaseType: "release",
+            relations: { projects: [{ slug: "oracle-index", type: "requiredDependency" }] }
+          }' > metadata.json
+          curl --fail-with-body --silent --show-error \
+            -H "X-Api-Token: $TOKEN" \
+            -F "metadata=<metadata.json;type=application/json" \
+            -F "file=@$jar" \
+            "https://minecraft.curseforge.com/api/projects/$PROJECT/upload-file"
