@@ -1,0 +1,15 @@
+{
+  "oracle_index.title.wro_ponder": "Сцени Ponder",
+  "oracle_index.title.wro_books": "Книги",
+  "oracle_index.title.wro_mods": "Моди",
+  "oracle_index.title.wro_items": "Предмети",
+  "oracle_index.title.screen": "Оракул",
+  "oracle_index.title.search": "Пошук Оракула",
+  "oracle_index.searchbar.placeholder": "Запитай або порахуй",
+  "oracle_index.searchbar.tooltip": "Розуміє цілі запитання та приклади з математики.",
+  "oracle_index.searchbar.indexing": "Читаю%s",
+  "key.oracle_index.open": "Відкрити Оракула",
+  "key.oracle_index.search": "Відкрити пошук Оракула",
+  "tooltip.oracle_index.back": "На попередню сторінку.",
+  "tooltip.oracle_index.close_screen": "Закрити."
+}

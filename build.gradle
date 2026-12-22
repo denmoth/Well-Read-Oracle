@@ -1,0 +1,64 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '1.0.24'
+}
+
+group = 'io.github.denmoth'
+version = '0.1.0'
+base.archivesName = 'well-read-oracle-1.21.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.200'
+    mods { well_read_oracle { sourceSet sourceSets.main } }
+}
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    compileOnly 'maven.modrinth:oracle-index:8UTmNa3g' // 1.4.1
+    // Oracle Index brings both of these along
+    compileOnly('ai.djl.huggingface:tokenizers:0.31.1') { transitive = false }
+    compileOnly('ai.djl:api:0.31.1') { transitive = false }
+    compileOnly 'com.microsoft.onnxruntime:onnxruntime:1.20.0'
+}
+
+// The model is too big for git. The revision is fixed, and a file that is not the one expected stops the build.
+def downloadModel = tasks.register('downloadModel') {
+    def from = 'https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/'
+    def files = [
+            'model.onnx'    : ['onnx/model_quantized.onnx', 'f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193'],
+            'tokenizer.json': ['tokenizer.json', '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39']]
+    def dir = layout.projectDirectory.dir('.gradle/model')
+    inputs.property('files', files.toString())
+    outputs.dir(dir)
+    doLast {
+        files.each { name, source ->
+            def file = dir.file(name).asFile
+            file.parentFile.mkdirs()
+            file.withOutputStream { out -> new URI(from + source[0]).toURL().withInputStream { out << it } }
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            file.eachByte(1 << 16) { bytes, count -> digest.update(bytes, 0, count) }
+            if (digest.digest().encodeHex().toString() != source[1]) {
+                file.delete()
+                throw new GradleException("$name is not the file expected")
+            }
+        }
+    }
+}
+
+processResources {
+    inputs.property 'version', version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: version }
+    from(downloadModel) { into 'well_read_oracle' }
+}
+
+jar { from 'LICENSE' }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
