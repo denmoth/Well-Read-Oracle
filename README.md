@@ -2,6 +2,7 @@
 <h1 align="center">Well-Read Oracle</h1>
 
 <div align="center">
+    <a href="https://www.curseforge.com/minecraft/mc-mods/well-read-oracle"><img alt="curseforge" height="56" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy-minimal/available/curseforge_vector.svg"></a>
     <a href="https://github.com/denmoth/Well-Read-Oracle"><img alt="github" height="56" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy-minimal/available/github_vector.svg"></a>
     <a href="https://discord.gg/BCXqNfPnSh"><img alt="discord" height="56" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy-minimal/social/discord-plural_vector.svg"></a>
     <a href="https://ko-fi.com/denmoth"><img alt="ko-fi" height="56" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy-minimal/donate/kofi-singular_vector.svg"></a>
@@ -42,7 +43,8 @@ Translations are listed in [LANGUAGES.md](LANGUAGES.md).
 
 Only the client needs it. It does nothing on a server, but the server won't crash.
 
-Get it from [Releases](https://github.com/denmoth/Well-Read-Oracle/releases).
+Get it from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/well-read-oracle) or
+[Releases](https://github.com/denmoth/Well-Read-Oracle/releases).
 
 ## Building
 
